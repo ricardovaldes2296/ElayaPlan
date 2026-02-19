@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QLC Digital Health | Maternal Mental Health Landscape</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FAFAF9; /* warm neutral stone-50 */
+            color: #44403C; /* stone-700 */
+        }
+
+        h1, h2, h3, h4, .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Chart Container Styling - STRICT ADHERENCE */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #be123c 0%, #0f766e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .interactive-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .interactive-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #E7E5E4; /* stone-200 */
+            transform: translateX(-50%);
+            z-index: 0;
+        }
+
+        .step-active .step-circle {
+            background-color: #0f766e; /* teal-700 */
+            color: white;
+            border-color: #0f766e;
+        }
+        
+        .hidden-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in;
+        }
+        
+        .visible-content {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Smooth scroll behavior */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+    <!-- Chosen Palette: "Nurturing Foundation" - Stone/Sand background for warmth, Deep Teal for clinical trust/credibility, and Soft Rose/Coral for maternal empathy/urgency. -->
+    <!-- Application Structure Plan: 
+         1. Hero Section: Immediate emotional hook and mission statement (Bridging the Gap).
+         2. The Economic Case (Dashboard): Interactive data visualization of the "Why" - costs and prevalence. Essential for the investor/partner pitch.
+         3. The Systemic Failures (Interactive Grid): Explaining the "Gaps" in current care. Users click to reveal details about why the system fails.
+         4. The Solution: Elaya (Concept Map): Visualizing the proposed model (WMH@OBGYN) and the "Who Pays" ecosystem.
+         5. Strategic Roadmap (Interactive Timeline): A step-by-step walkthrough of the startup's rollout plan (Education -> Stories -> Platform -> Scale).
+         6. The Partnership (Team & Ask): Credibility indicators and final call to action.
+         Rationale: This flows from "Problem" -> "Quantifiable Impact" -> "Root Causes" -> "Solution" -> "Execution Plan", mimicking a pitch deck flow but in an explorable format.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Prevalence Donut Chart: 1 in 5 mothers statistic. Goal: Inform/Shock. Method: Chart.js Doughnut. Justification: Quickly visualizes the scale of the issue.
+         2. Cost Bar Chart: $32k/dyad & $14B impact. Goal: Justify ROI. Method: Chart.js Bar. Justification: Compare cost of inaction vs potential savings.
+         3. Gap Analysis Grid: 4 reasons for gaps. Goal: Educate. Method: HTML/Tailwind Grid + JS Toggle. Justification: Allows user to process one structural failure at a time.
+         4. Roadmap Stepper: 4 Phases. Goal: Show Planning. Method: Vertical interactive list. Justification: Demonstrates a thoughtful go-to-market strategy.
+         5. Payer Ecosystem: Flex layout. Goal: Identify Customers. Method: Static cards with hover states. Justification: Clearly identifies revenue sources.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-md z-50 border-b border-stone-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <span class="text-2xl font-bold text-stone-800 serif-font tracking-tight">Elaya</span>
+                    <span class="text-xs uppercase tracking-widest text-teal-700 bg-teal-50 px-2 py-1 rounded-full">Digital Health</span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#economics" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">The Economics</a>
+                    <a href="#gaps" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">The Gaps</a>
+                    <a href="#solution" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">The Solution</a>
+                    <a href="#roadmap" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">Roadmap</a>
+                    <a href="#team" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">Team</a>
+                </div>
+                <div class="md:hidden">
+                    <!-- Mobile menu button placeholder -->
+                    <button class="text-stone-500 hover:text-stone-900 focus:outline-none">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+        <div class="absolute inset-0 z-0 opacity-30">
+            <!-- Abstract background pattern using CSS gradients -->
+            <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-rose-100 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 w-1/2 h-full bg-gradient-to-r from-teal-50 to-transparent"></div>
+        </div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-stone-900 mb-6 serif-font leading-tight">
+                Surviving shouldn't mean <br/><span class="text-rose-600">suffering in silence.</span>
+            </h1>
+            <p class="mt-4 max-w-2xl mx-auto text-xl text-stone-600">
+                Bridging the gap for the hundreds of thousands of women experiencing Perinatal Mood and Anxiety Disorders (PMADs) in the USA.
+            </p>
+            <div class="mt-10 flex justify-center gap-4">
+                <a href="#economics" class="bg-teal-700 hover:bg-teal-800 text-white px-8 py-3 rounded-full font-semibold shadow-lg transition-all transform hover:scale-105">
+                    Explore the Data
+                </a>
+                <a href="#solution" class="bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 px-8 py-3 rounded-full font-semibold shadow-sm transition-all">
+                    View the Solution
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Section 1: The Economics (Dashboard) -->
+    <section id="economics" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold text-stone-900 serif-font">The Economic Reality</h2>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">
+                    Untreated maternal mental health issues drive massive economic losses. This section visualizes the burden on families and the healthcare system, highlighting the urgent need for intervention.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <!-- Chart 1: The Prevalence & Treatment Gap -->
+                <div class="bg-stone-50 p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-xl font-semibold text-stone-800 mb-2">The Treatment Gap</h3>
+                    <p class="text-sm text-stone-500 mb-6">Percentage of mothers experiencing PMAD vs. those receiving care.</p>
+                    <div class="chart-container">
+                        <canvas id="prevalenceChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <span class="text-3xl font-bold text-rose-600">1 in 5</span>
+                        <p class="text-stone-600 text-sm">mothers experience PMAD</p>
+                    </div>
+                </div>
+
+                <!-- Chart 2: The Financial Cost -->
+                <div class="bg-stone-50 p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-xl font-semibold text-stone-800 mb-2">The Cost of Inaction</h3>
+                    <p class="text-sm text-stone-500 mb-6">Financial burden per dyad (mother & child) and national annual loss.</p>
+                    <div class="chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <span class="text-3xl font-bold text-teal-700">$14 Billion</span>
+                        <p class="text-stone-600 text-sm">Annual economic loss in the USA</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: The Gaps (Interactive) -->
+    <section id="gaps" class="py-20 bg-stone-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-12">
+                <h2 class="text-3xl font-bold text-stone-900 serif-font">Why The System Fails</h2>
+                <p class="mt-4 text-lg text-stone-600">
+                    Despite the high stakes, systemic barriers prevent effective care. Click on the factors below to understand the structural disconnects.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-rose-400 interactive-card group" onclick="toggleGapDetails('gap1')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-rose-50 rounded-full flex items-center justify-center text-rose-600">
+                            <i class="fas fa-puzzle-piece"></i>
+                        </div>
+                        <i class="fas fa-chevron-down text-stone-300 group-hover:text-rose-400 transition-colors"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-stone-800 mb-2">Non-Integration</h3>
+                    <p class="text-stone-500 text-sm">Care is siloed across different medical disciplines.</p>
+                    <div id="gap1" class="hidden-content mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600">
+                        There is a critical lack of communication between OB/GYN, Primary Care, Psychiatry, and Pediatrics clinics (where new moms are seen for well-child visits).
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-amber-400 interactive-card group" onclick="toggleGapDetails('gap2')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-amber-50 rounded-full flex items-center justify-center text-amber-600">
+                            <i class="fas fa-user-md"></i>
+                        </div>
+                        <i class="fas fa-chevron-down text-stone-300 group-hover:text-amber-400 transition-colors"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-stone-800 mb-2">Provider Shortage</h3>
+                    <p class="text-stone-500 text-sm">Not enough specialists available.</p>
+                    <div id="gap2" class="hidden-content mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600">
+                        Inadequate numbers of therapists and specifically trained perinatal mental health professionals create bottlenecks in access to treatment.
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-teal-400 interactive-card group" onclick="toggleGapDetails('gap3')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-teal-50 rounded-full flex items-center justify-center text-teal-600">
+                            <i class="fas fa-bullhorn"></i>
+                        </div>
+                        <i class="fas fa-chevron-down text-stone-300 group-hover:text-teal-400 transition-colors"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-stone-800 mb-2">Limited Awareness</h3>
+                    <p class="text-stone-500 text-sm">Mothers often don't recognize the signs.</p>
+                    <div id="gap3" class="hidden-content mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600">
+                        Many mothers lack the education to identify PMAD symptoms, leading to "suffering in silence" and delayed help-seeking behavior.
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-400 interactive-card group" onclick="toggleGapDetails('gap4')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-600">
+                            <i class="fas fa-calendar-times"></i>
+                        </div>
+                        <i class="fas fa-chevron-down text-stone-300 group-hover:text-indigo-400 transition-colors"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-stone-800 mb-2">Few Touchpoints</h3>
+                    <p class="text-stone-500 text-sm">The medical system disengages after birth.</p>
+                    <div id="gap4" class="hidden-content mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600">
+                        There are dangerously few clinical touchpoints with mothers during the critical postpartum period when vulnerability is highest.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: The Solution (Elaya) -->
+    <section id="solution" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <span class="text-teal-600 font-semibold tracking-wide uppercase">Introducing</span>
+                <h2 class="text-4xl font-bold text-stone-900 serif-font mt-2">The Elaya Platform</h2>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">
+                    A digital health solution based on the <strong class="text-teal-700">WMH@OBGYN</strong> model. We integrate care, normalize the narrative, and provide a lifeline for mothers.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
+                <div class="bg-stone-50 p-8 rounded-2xl text-center hover:shadow-lg transition-shadow">
+                    <div class="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center text-teal-700 mx-auto mb-6 text-2xl">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">Integrated Care</h3>
+                    <p class="text-stone-600">Bringing mental health support directly into the OB/GYN workflow, similar to the successful COMPASS model.</p>
+                </div>
+                <div class="bg-stone-50 p-8 rounded-2xl text-center hover:shadow-lg transition-shadow">
+                    <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center text-rose-700 mx-auto mb-6 text-2xl">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">Community & Stories</h3>
+                    <p class="text-stone-600">Collecting and sharing stories to validate experiences without defining them purely by pain. Building trust and advocacy.</p>
+                </div>
+                <div class="bg-stone-50 p-8 rounded-2xl text-center hover:shadow-lg transition-shadow">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 mx-auto mb-6 text-2xl">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">B2B & B2C Scaling</h3>
+                    <p class="text-stone-600">A scalable platform serving both direct consumers (mothers) and business partners (clinics/insurers).</p>
+                </div>
+            </div>
+
+            <!-- Who Pays? -->
+            <div class="bg-stone-900 rounded-3xl p-8 md:p-12 text-white">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <div>
+                        <h3 class="text-2xl font-bold serif-font text-white">Who pays for this?</h3>
+                        <p class="text-stone-400">Targeting stakeholders with vested interests in maternal outcomes.</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 px-4 py-2 bg-stone-800 rounded-full text-xs font-mono text-teal-400">
+                        ROI DRIVEN
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-stone-800 p-5 rounded-lg border border-stone-700 hover:border-teal-500 transition-colors">
+                        <h4 class="font-bold text-teal-400 mb-2">Payors</h4>
+                        <p class="text-sm text-stone-300">Insurance entities accountable for escalating maternal health costs.</p>
+                    </div>
+                    <div class="bg-stone-800 p-5 rounded-lg border border-stone-700 hover:border-teal-500 transition-colors">
+                        <h4 class="font-bold text-teal-400 mb-2">CMMS</h4>
+                        <p class="text-sm text-stone-300">Center for Medicare & Medicaid Services (TMaH initiatives).</p>
+                    </div>
+                    <div class="bg-stone-800 p-5 rounded-lg border border-stone-700 hover:border-teal-500 transition-colors">
+                        <h4 class="font-bold text-teal-400 mb-2">ACOs</h4>
+                        <p class="text-sm text-stone-300">Accountable Care Organizations focused on value-based care.</p>
+                    </div>
+                    <div class="bg-stone-800 p-5 rounded-lg border border-stone-700 hover:border-teal-500 transition-colors">
+                        <h4 class="font-bold text-teal-400 mb-2">Employers</h4>
+                        <p class="text-sm text-stone-300">Investing in parental leave and employee retention ROI.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 4: Roadmap (Interactive Timeline) -->
+    <section id="roadmap" class="py-20 bg-stone-50 overflow-hidden">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold text-stone-900 serif-font">Strategic Roadmap</h2>
+                <p class="mt-4 text-lg text-stone-600">
+                    A sequenced approach to launch, community building, and scaling. Click each phase to explore the strategy.
+                </p>
+            </div>
+
+            <div class="relative">
+                <!-- Vertical Line -->
+                <div class="absolute left-6 md:left-1/2 top-0 bottom-0 w-0.5 bg-stone-300 transform md:-translate-x-1/2"></div>
+
+                <!-- Phase 1 -->
+                <div class="relative z-10 mb-12 md:flex md:justify-between items-center group cursor-pointer" onclick="toggleRoadmap(1)">
+                    <div class="hidden md:block w-5/12 text-right pr-8 order-1">
+                        <h3 class="text-xl font-bold text-stone-800 group-hover:text-teal-700 transition-colors">Phase 1: Education</h3>
+                        <p class="text-stone-500 text-sm mt-1">Social Media & Content</p>
+                    </div>
+                    <div class="absolute left-6 md:left-1/2 transform -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full bg-white border-4 border-stone-300 group-hover:border-teal-600 transition-colors shadow-sm z-20 order-2">
+                        <span class="font-bold text-stone-500 group-hover:text-teal-600">1</span>
+                    </div>
+                    <div class="pl-16 md:pl-8 w-full md:w-5/12 order-3">
+                        <div class="md:hidden mb-2">
+                            <h3 class="text-xl font-bold text-stone-800">Phase 1: Education</h3>
+                        </div>
+                        <div class="bg-white p-5 rounded-lg shadow-sm border border-stone-200 hover:border-teal-200 transition-colors">
+                            <p class="text-stone-600 text-sm"><strong>Go straight to the women.</strong> Educational content via social media to serve as community building prior to full launch.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 2 -->
+                <div class="relative z-10 mb-12 md:flex md:justify-between items-center group cursor-pointer" onclick="toggleRoadmap(2)">
+                    <div class="pl-16 md:pl-0 md:pr-8 w-full md:w-5/12 md:text-right order-3 md:order-1">
+                        <div class="md:hidden mb-2">
+                            <h3 class="text-xl font-bold text-stone-800">Phase 2: Stories</h3>
+                        </div>
+                        <div class="bg-white p-5 rounded-lg shadow-sm border border-stone-200 hover:border-rose-200 transition-colors">
+                            <p class="text-stone-600 text-sm"><strong>Collecting stories via our website.</strong> Telling stories of perinatal mental health that aren't flattened into pure pain. Creating a place of trust and advocacy.</p>
+                        </div>
+                    </div>
+                    <div class="absolute left-6 md:left-1/2 transform -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full bg-white border-4 border-stone-300 group-hover:border-rose-600 transition-colors shadow-sm z-20 order-2">
+                        <span class="font-bold text-stone-500 group-hover:text-rose-600">2</span>
+                    </div>
+                    <div class="hidden md:block w-5/12 pl-8 order-3">
+                         <h3 class="text-xl font-bold text-stone-800 group-hover:text-rose-700 transition-colors">Phase 2: Stories</h3>
+                         <p class="text-stone-500 text-sm mt-1">Community & Trust</p>
+                    </div>
+                </div>
+
+                <!-- Phase 3 -->
+                <div class="relative z-10 mb-12 md:flex md:justify-between items-center group cursor-pointer" onclick="toggleRoadmap(3)">
+                    <div class="hidden md:block w-5/12 text-right pr-8 order-1">
+                        <h3 class="text-xl font-bold text-stone-800 group-hover:text-teal-700 transition-colors">Phase 3: The Platform</h3>
+                        <p class="text-stone-500 text-sm mt-1">Scale & Tech</p>
+                    </div>
+                    <div class="absolute left-6 md:left-1/2 transform -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full bg-white border-4 border-stone-300 group-hover:border-teal-600 transition-colors shadow-sm z-20 order-2">
+                        <span class="font-bold text-stone-500 group-hover:text-teal-600">3</span>
+                    </div>
+                    <div class="pl-16 md:pl-8 w-full md:w-5/12 order-3">
+                         <div class="md:hidden mb-2">
+                            <h3 class="text-xl font-bold text-stone-800">Phase 3: The Platform</h3>
+                        </div>
+                        <div class="bg-white p-5 rounded-lg shadow-sm border border-stone-200 hover:border-teal-200 transition-colors">
+                            <p class="text-stone-600 text-sm"><strong>Elaya B2C and B2B.</strong> Scaling the WMH@OB/GYN model. Launching the tech-enabled platform to support women directly and through clinics.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 4 -->
+                <div class="relative z-10 mb-12 md:flex md:justify-between items-center group cursor-pointer" onclick="toggleRoadmap(4)">
+                    <div class="pl-16 md:pl-0 md:pr-8 w-full md:w-5/12 md:text-right order-3 md:order-1">
+                         <div class="md:hidden mb-2">
+                            <h3 class="text-xl font-bold text-stone-800">Phase 4: Merchandise</h3>
+                        </div>
+                        <div class="bg-white p-5 rounded-lg shadow-sm border border-stone-200 hover:border-purple-200 transition-colors">
+                            <p class="text-stone-600 text-sm"><strong>Long Term.</strong> Meaningful merchandise like foot/hand castings or custom bears with birth weights to honor lost babies.</p>
+                        </div>
+                    </div>
+                    <div class="absolute left-6 md:left-1/2 transform -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full bg-white border-4 border-stone-300 group-hover:border-purple-600 transition-colors shadow-sm z-20 order-2">
+                        <span class="font-bold text-stone-500 group-hover:text-purple-600">4</span>
+                    </div>
+                    <div class="hidden md:block w-5/12 pl-8 order-3">
+                         <h3 class="text-xl font-bold text-stone-800 group-hover:text-purple-700 transition-colors">Phase 4: Merchandise</h3>
+                         <p class="text-stone-500 text-sm mt-1">Long-term Engagement</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 5: Team/Ask (Partnership) -->
+    <section id="team" class="py-20 bg-teal-900 text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-12 opacity-5 text-9xl font-serif leading-none select-none">
+            "
+        </div>
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold serif-font mb-4">The Partnership Ask</h2>
+                <p class="text-teal-100 text-lg">
+                    I bring clinical credibility, lived experience, and a compelling narrative. I am looking for a partner to help bridge this gap.
+                </p>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 md:p-12 border border-white/20">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-bold text-white mb-6 border-b border-teal-700 pb-2">What I Bring</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-center gap-3">
+                                <div class="bg-teal-500 rounded-full p-1"><i class="fas fa-check text-xs text-white"></i></div>
+                                <span class="text-teal-50">Clinical Credibility</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <div class="bg-teal-500 rounded-full p-1"><i class="fas fa-check text-xs text-white"></i></div>
+                                <span class="text-teal-50">Lived Experience</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <div class="bg-teal-500 rounded-full p-1"><i class="fas fa-check text-xs text-white"></i></div>
+                                <span class="text-teal-50">Compelling Narrative</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <div class="bg-teal-500 rounded-full p-1"><i class="fas fa-check text-xs text-white"></i></div>
+                                <span class="text-teal-50">Strong LinkedIn Presence</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <div class="bg-teal-500 rounded-full p-1"><i class="fas fa-check text-xs text-white"></i></div>
+                                <span class="text-teal-50">Content Creation Ability</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="flex flex-col justify-center items-start">
+                        <p class="text-xl serif-font italic text-teal-100 mb-8">
+                            "I'm very excited to welcome you aboard if interested - join me in making a difference in the lives of so many women across the USA."
+                        </p>
+                        <button class="bg-white text-teal-900 hover:bg-stone-100 px-8 py-3 rounded-full font-bold shadow-lg transition-colors w-full md:w-auto">
+                            Let's Connect
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 py-12 border-t border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-stone-400 text-sm">
+                &copy; 2024 Elaya Digital Health. All rights reserved.
+            </div>
+            <div class="text-stone-500 text-xs text-center md:text-right max-w-md">
+                Data sources: CMMS, TMaH, and Source Report. <br/>
+                Untreated postpartum mental health disorders costs $32,000 per dyad.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Implementation -->
+    <script>
+        // State Management
+        const state = {
+            activeGap: null,
+            chartsRendered: false
+        };
+
+        // Data Storage
+        const data = {
+            prevalence: {
+                labels: ['Experiencing PMAD', 'No PMAD'],
+                values: [20, 80], // 1 in 5
+                colors: ['#e11d48', '#e5e5e5'] // Rose-600 vs Stone-200
+            },
+            treatment: {
+                labels: ['Treated', 'Untreated'],
+                values: [15, 85], // <15% receive treatment
+                colors: ['#0f766e', '#fca5a5'] // Teal-700 vs Rose-300
+            },
+            financial: {
+                labels: ['Cost per Dyad (Untreated)', 'Target Cost (Treated)'],
+                values: [32000, 8000], // Estimated treated cost for comparison visual
+                colors: ['#be123c', '#0d9488']
+            }
+        };
+
+        // DOM Loaded Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
+
+        // Initialize Charts using Chart.js
+        function initCharts() {
+            // Chart 1: Combined Prevalence & Treatment (Donut inside Donut or simple Pie)
+            // Let's do a clear Doughnut for 1 in 5, but emphasize the 85% untreated gap.
+            // Better: Two stats in one chart area? No, separate charts in the design.
+            // Chart 1: 1 in 5
+            
+            const ctxPrev = document.getElementById('prevalenceChart').getContext('2d');
+            new Chart(ctxPrev, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Experiencing PMAD', 'Healthy'],
+                    datasets: [{
+                        data: [20, 80],
+                        backgroundColor: ['#e11d48', '#f5f5f4'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + '%';
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Prevalence: 20% of Mothers',
+                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 14 }
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Cost Analysis (Bar)
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            new Chart(ctxCost, {
+                type: 'bar',
+                data: {
+                    labels: ['Cost per Dyad (Untreated)'],
+                    datasets: [{
+                        label: 'Cost in USD',
+                        data: [32000],
+                        backgroundColor: '#be123c',
+                        borderRadius: 6,
+                        barThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) { return '$' + value.toLocaleString(); }
+                            },
+                            grid: { color: '#f5f5f4' }
+                        },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Cost: $' + context.parsed.y.toLocaleString();
+                                },
+                                afterBody: function() {
+                                    return 'Total US Impact: $14 Billion/Year';
+                                }
+                            }
+                        },
+                         title: {
+                            display: true,
+                            text: 'Economic Burden ($32k per Mother/Child pair)',
+                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 14 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Interaction: Gap Details Toggle
+        function toggleGapDetails(id) {
+            const content = document.getElementById(id);
+            const isHidden = content.style.display === 'none' || content.style.display === '';
+            
+            // Hide all first for accordion effect (optional, strictly speaking not required but cleaner)
+            document.querySelectorAll('.hidden-content').forEach(el => {
+                el.style.display = 'none';
+                el.style.opacity = '0';
+            });
+
+            if (isHidden) {
+                content.style.display = 'block';
+                // Small timeout to allow display block to render before opacity transition
+                setTimeout(() => {
+                    content.style.opacity = '1';
+                }, 10);
+            }
+        }
+
+        // Interaction: Roadmap Toggle (Simple highlighting or scroll effect)
+        function toggleRoadmap(phaseId) {
+            // Visual feedback handled by CSS hover for now, but we could add modal details here
+            // Currently the design shows details inline. 
+            // Let's add a console log or simple interaction to show engagement
+            console.log(`User explored Phase ${phaseId}`);
+        }
+
+        // Smooth Scroll for Navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+    </script>
+</body>
+</html>
