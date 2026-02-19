@@ -122,11 +122,21 @@
                     <a href="#team" class="text-stone-600 hover:text-teal-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">Team</a>
                 </div>
                 <div class="md:hidden">
-                    <!-- Mobile menu button placeholder -->
-                    <button class="text-stone-500 hover:text-stone-900 focus:outline-none">
+                    <button class="text-stone-500 hover:text-stone-900 focus:outline-none" onclick="toggleMobileMenu()">
                         <i class="fas fa-bars"></i>
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-stone-200">
+            <div class="px-4 pt-4 pb-6 space-y-2">
+                <a href="#economics" class="block text-stone-600 hover:text-teal-700 hover:bg-teal-50 px-3 py-2 rounded-md text-base font-medium transition-colors" onclick="toggleMobileMenu()">The Economics</a>
+                <a href="#gaps" class="block text-stone-600 hover:text-teal-700 hover:bg-teal-50 px-3 py-2 rounded-md text-base font-medium transition-colors" onclick="toggleMobileMenu()">The Gaps</a>
+                <a href="#solution" class="block text-stone-600 hover:text-teal-700 hover:bg-teal-50 px-3 py-2 rounded-md text-base font-medium transition-colors" onclick="toggleMobileMenu()">The Solution</a>
+                <a href="#roadmap" class="block text-stone-600 hover:text-teal-700 hover:bg-teal-50 px-3 py-2 rounded-md text-base font-medium transition-colors" onclick="toggleMobileMenu()">Roadmap</a>
+                <a href="#team" class="block text-stone-600 hover:text-teal-700 hover:bg-teal-50 px-3 py-2 rounded-md text-base font-medium transition-colors" onclick="toggleMobileMenu()">Team</a>
             </div>
         </div>
     </nav>
@@ -501,6 +511,14 @@
 
     <!-- JavaScript Implementation -->
     <script>
+        // Mobile Menu Toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            if (menu) {
+                menu.classList.toggle('hidden');
+            }
+        }
+
         // State Management
         const state = {
             activeGap: null,
@@ -528,7 +546,18 @@
 
         // DOM Loaded Init
         document.addEventListener('DOMContentLoaded', () => {
-            initCharts();
+            if (typeof Chart !== 'undefined') {
+                initCharts();
+            } else {
+                console.warn('Chart.js library not loaded or blocked.');
+            }
+
+            // Prevent clicks inside the gap details from closing the card (UX Fix)
+            document.querySelectorAll('.hidden-content').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            });
         });
 
         // Initialize Charts using Chart.js
